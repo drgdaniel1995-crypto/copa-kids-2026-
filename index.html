@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Copa 2026 ⚽ — Pinte as Bandeiras!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+body{
+  position:fixed;inset:0;overflow:hidden;
+  font-family:'Nunito',sans-serif;
+  user-select:none;
+  background:#e0f7fa;
+  transition:background .6s;
+}
+
+/* ── BACKGROUND ── */
+#bgLayer{
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,#b3e5fc 0%,#e0f7fa 45%,#c8e6c9 100%);
+  transition:background .7s;
+}
+
+/* Floating clouds */
+.cloud{
+  position:absolute;pointer-events:none;
+  font-size:clamp(48px,10vw,80px);
+  opacity:.55;
+  animation:floatCloud var(--dur,14s) ease-in-out infinite var(--delay,0s);
+}
+@keyframes floatCloud{0%,100%{transform:translateX(0) scale(1)}50%{transform:translateX(20px) scale(1.05)}}
+
+/* Grass strip */
+#grass{
+  position:absolute;bottom:0;left:0;right:0;height:110px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,#66bb6a 0%,#388e3c 100%);
+  border-radius:50% 50% 0 0 / 30px 30px 0 0;
+}
+#grass::before{
+  content:'';position:absolute;top:-12px;left:0;right:0;height:24px;
+  background:radial-gradient(ellipse 8px 14px at 50% 100%,#81c784 0%,transparent 100%);
+  background-size:22px 100%;
+}
+
+/* ── TOP BAR ── */
+#topBar{
+  position:absolute;top:0;left:0;right:0;z-index:50;
+  padding:10px 12px 8px;
+  display:flex;align-items:center;gap:8px;
+  background:linear-gradient(180deg,rgba(255,255,255,.96) 0%,rgba(255,255,255,0) 100%);
+}
+
+#letterBadge{
+  width:60px;height:60px;border-radius:20px;flex-shrink:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#ff7043,#ffca28);
+  box-shadow:0 6px 0 #e64a19, 0 8px 20px rgba(255,112,67,.5);
+  border:3px solid rgba(255,255,255,.7);
+}
+#letterBig{font-size:30px;line-height:1;}
+#letterSub{font-size:6.5px;color:#fff;letter-spacing:1px;font-family:'Fredoka One',sans-serif;margin-top:2px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+
+#nameBoxes{flex:1;display:flex;gap:5px;align-items:center;overflow:hidden;flex-wrap:nowrap}
+.nameBox{
+  min-width:28px;height:36px;border-radius:12px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.7);
+  border:3px solid #e0e0e0;
+  transition:all .4s cubic-bezier(.4,2,.6,1);
+}
+.nameBox.shown{box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.nameChar{font-size:16px;font-weight:900;font-family:'Fredoka One',sans-serif;color:#cfd8dc;transition:color .35s}
+.nameBox.shown .nameChar{color:#fff}
+
+#topRight{display:flex;gap:6px;flex-shrink:0}
+.topBtn{
+  background:#fff;border-radius:14px;
+  width:40px;height:40px;font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  border:3px solid #e0e0e0;
+  box-shadow:0 4px 0 #bdbdbd;
+}
+.topBtn:active{transform:translateY(3px)!important;box-shadow:0 1px 0 #bdbdbd!important}
+#progressPill{
+  background:#fff;border-radius:14px;
+  padding:0 10px;height:40px;
+  display:flex;align-items:center;gap:6px;
+  border:3px solid #e0e0e0;
+  box-shadow:0 4px 0 #bdbdbd;
+}
+#progressTrack{width:48px;height:10px;background:#f5f5f5;border-radius:5px;overflow:hidden;border:2px solid #e0e0e0}
+#progressFill{height:100%;border-radius:5px;transition:width .5s ease;width:0%}
+#progressPct{font-size:13px;font-weight:900;font-family:'Fredoka One',sans-serif}
+
+/* ── CANVAS AREA ── */
+#wrap{position:absolute;inset:0;cursor:crosshair;touch-action:none;z-index:1}
+#animalEmoji{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2;line-height:1;filter:drop-shadow(0 8px 24px rgba(0,0,0,.18))}
+#colorCanvas{position:absolute;mix-blend-mode:multiply;pointer-events:none;opacity:.88;z-index:3}
+#maskCanvas{position:absolute;pointer-events:none;z-index:4}
+
+/* ── ANIMATIONS ── */
+.flyLetter{position:absolute;pointer-events:none;z-index:20;line-height:1;white-space:nowrap;font-family:'Fredoka One',sans-serif}
+@keyframes letterRise{
+  0%  {opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(-25deg)}
+  55% {opacity:1;transform:translate(-50%,-65%) scale(1.4) rotate(8deg)}
+  100%{opacity:1;transform:translate(-50%,-80%) scale(1) rotate(0)}
+}
+@keyframes letterFly{
+  from{opacity:1;transform:translate(-50%,-80%) scale(1)}
+  to  {opacity:0;transform:translate(-50%,-260%) scale(.3) rotate(20deg)}
+}
+@keyframes letterSlot{
+  0%  {transform:scale(0) rotate(-25deg);opacity:0}
+  60% {transform:scale(1.4) rotate(10deg);opacity:1}
+  100%{transform:scale(1) rotate(0);opacity:1}
+}
+@keyframes bounceIn{0%{transform:scale(0)}55%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes pulseSoft{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(.96)}}
+@keyframes cffall{0%{opacity:1;transform:scale(0) translateY(0) rotate(0)}100%{opacity:0;transform:scale(1.6) translateY(-160px) rotate(520deg)}}
+@keyframes badgePop{0%{transform:scale(.3) rotate(-18deg);opacity:0}65%{transform:scale(1.28) rotate(5deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes rainbowShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes starSpin{from{transform:rotate(0) scale(1)}to{transform:rotate(360deg) scale(1)}}
+@keyframes popBounce{0%{transform:scale(.5)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+/* ── HINT ── */
+#hint{
+  position:absolute;bottom:98px;left:50%;
+  transform:translateX(-50%);
+  background:linear-gradient(135deg,#fff9c4,#fff176);
+  border-radius:30px;padding:13px 30px;
+  pointer-events:none;
+  animation:pulseSoft 1.8s ease-in-out infinite;
+  white-space:nowrap;
+  font-size:17px;font-weight:900;
+  font-family:'Fredoka One',sans-serif;
+  color:#e65100;
+  border:4px solid #ffca28;
+  box-shadow:0 6px 0 #f9a825, 0 8px 28px rgba(255,193,7,.4);
+  letter-spacing:.5px;
+}
+
+/* ── GROUP LABEL ── */
+#groupLabel{
+  position:absolute;top:80px;right:12px;z-index:45;
+  background:#fff;
+  border:3px solid #e0e0e0;
+  border-radius:16px;padding:6px 14px;
+  font-size:12px;font-weight:900;letter-spacing:1.5px;
+  color:#555;font-family:'Fredoka One',sans-serif;
+  box-shadow:0 4px 0 #bdbdbd;
+}
+
+/* ── STARS deco ── */
+.starDeco{
+  position:absolute;pointer-events:none;z-index:0;
+  font-size:clamp(18px,4vw,32px);
+  opacity:.45;
+  animation:starSpin var(--sd,6s) linear infinite;
+}
+
+/* ── COMPLETION SCREEN ── */
+#completion{
+  position:absolute;inset:0;z-index:80;
+  background:linear-gradient(135deg,#fffde7,#e8f5e9,#e3f2fd,#fce4ec,#ede7f6);
+  background-size:400% 400%;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+}
+#completion.show{display:flex;animation:slideUp .5s cubic-bezier(.4,2,.55,1) both, rainbowShift 4s ease infinite}
+
+/* Completion bubbles */
+#completion::before{
+  content:'⭐ ⚽ ⭐';
+  position:absolute;top:18px;font-size:32px;letter-spacing:16px;
+  animation:popBounce .8s cubic-bezier(.4,2,.6,1) .2s both;
+}
+#completion::after{
+  content:'🎊 🏆 🎊';
+  position:absolute;bottom:90px;font-size:28px;letter-spacing:14px;
+  animation:popBounce .8s cubic-bezier(.4,2,.6,1) .4s both;
+}
+
+#compEmoji{
+  line-height:1;
+  filter:drop-shadow(0 12px 32px rgba(0,0,0,.2));
+  animation:bounceIn .7s cubic-bezier(.4,2,.6,1) both;
+}
+#compTitle{text-align:center;padding:0 20px}
+#compBadge{
+  font-size:15px;letter-spacing:4px;
+  font-family:'Fredoka One',sans-serif;
+  margin-bottom:8px;
+  background:linear-gradient(90deg,#e91e63,#ff9800,#4caf50,#2196f3,#9c27b0);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-size:200%;animation:rainbowShift 2s ease infinite;
+}
+#compGroup{
+  font-size:14px;font-weight:900;color:#78909c;
+  letter-spacing:1.5px;margin-bottom:6px;
+  font-family:'Fredoka One',sans-serif;
+}
+#compAnimal{
+  font-size:clamp(26px,7vw,50px);
+  font-weight:900;font-family:'Fredoka One',sans-serif;
+  letter-spacing:.5px;margin-bottom:10px;
+}
+#compLetters{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.compBox{
+  min-width:36px;height:44px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  border:3px solid;
+  box-shadow:0 5px 0 rgba(0,0,0,.18);
+}
+.compChar{font-size:20px;font-weight:900;font-family:'Fredoka One',sans-serif;color:#fff}
+#compSub{color:#90a4ae;font-size:15px;font-family:'Fredoka One',sans-serif;letter-spacing:.5px}
+#compBtns{display:flex;gap:14px}
+#btnReplay{
+  border-radius:18px;padding:13px 24px;
+  font-weight:900;font-size:16px;cursor:pointer;
+  border:3px solid #e0e0e0;
+  background:#fff;color:#757575;
+  font-family:'Fredoka One',sans-serif;
+  box-shadow:0 5px 0 #bdbdbd;
+}
+#btnReplay:active{transform:translateY(4px)!important;box-shadow:0 1px 0 #bdbdbd!important}
+#btnNext{
+  border:none;border-radius:18px;padding:13px 34px;
+  font-size:17px;font-weight:900;color:#fff;cursor:pointer;
+  font-family:'Fredoka One',sans-serif;letter-spacing:.5px;
+  box-shadow:0 6px 0 rgba(0,0,0,.2);
+}
+#btnNext:active{transform:translateY(5px)!important;box-shadow:0 1px 0 rgba(0,0,0,.2)!important}
+
+/* ── BOTTOM BAR ── */
+#bottomBar{
+  position:absolute;bottom:0;left:0;right:0;z-index:50;
+  background:linear-gradient(0deg,rgba(56,142,60,.98) 0%,rgba(56,142,60,0) 100%);
+  padding:0 10px 14px;
+  display:flex;align-items:flex-end;gap:8px;
+}
+#animalStrip{flex:1;display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:2px}
+#animalStrip::-webkit-scrollbar{display:none}
+
+.aBtn{
+  flex-shrink:0;width:58px;height:62px;border-radius:18px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  transition:all .2s cubic-bezier(.4,2,.6,1);
+  border:3px solid rgba(255,255,255,.5);
+  background:rgba(255,255,255,.88);
+  position:relative;
+  box-shadow:0 5px 0 rgba(0,0,0,.15);
+}
+.aBtn:active{transform:translateY(4px)!important;box-shadow:0 1px 0 rgba(0,0,0,.15)!important}
+.aBtn.active{transform:translateY(-8px);box-shadow:0 10px 0 rgba(0,0,0,.15)}
+.aBtn.done{border-color:#ffd600;background:linear-gradient(135deg,#fff9c4,#fff59d)}
+.aBtn-em{font-size:24px;line-height:1}
+.aBtn-lt{font-size:8px;font-weight:900;color:#546e7a;text-align:center;max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Fredoka One',sans-serif}
+.aBtn.done .aBtn-lt{color:#f57f17}
+.aBtn.active .aBtn-lt{color:#fff}
+.aBtn-ck{position:absolute;top:2px;right:5px;font-size:10px}
+
+#utils{display:flex;gap:6px;flex-shrink:0;padding-bottom:2px}
+.uBtn{
+  width:44px;height:44px;border-radius:14px;cursor:pointer;font-size:18px;
+  display:flex;align-items:center;justify-content:center;
+  border:3px solid rgba(255,255,255,.5);
+  background:rgba(255,255,255,.88);
+  box-shadow:0 4px 0 rgba(0,0,0,.15);
+}
+.uBtn:active{transform:translateY(3px)!important;box-shadow:0 1px 0 rgba(0,0,0,.15)!important}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div id="bgLayer"></div>
+<div id="grass"></div>
+
+<!-- Decorative clouds -->
+<div class="cloud" style="top:6%;left:-2%;--dur:13s;--delay:0s">☁️</div>
+<div class="cloud" style="top:12%;right:3%;--dur:17s;--delay:-5s">☁️</div>
+<div class="cloud" style="top:3%;left:38%;--dur:20s;--delay:-9s;font-size:clamp(28px,6vw,48px);opacity:.35">☁️</div>
+
+<!-- Decorative stars -->
+<div class="starDeco" style="top:18%;left:4%;--sd:8s">⭐</div>
+<div class="starDeco" style="top:22%;right:5%;--sd:5s">✨</div>
+<div class="starDeco" style="top:55%;left:3%;--sd:10s;font-size:20px">🌟</div>
+
+<!-- TOP BAR -->
+<div id="topBar">
+  <div id="letterBadge">
+    <span id="letterBig">🇧🇷</span>
+    <span id="letterSub">BRASIL</span>
+  </div>
+  <div id="nameBoxes"></div>
+  <div id="topRight">
+    <button class="topBtn" onclick="playSound()">🔊</button>
+    <div id="progressPill">
+      <div id="progressTrack"><div id="progressFill"></div></div>
+      <span id="progressPct">0%</span>
+    </div>
+  </div>
+</div>
+
+<!-- Group label -->
+<div id="groupLabel">⚽ GRUPO C</div>
+
+<!-- CANVAS AREA -->
+<div id="wrap">
+  <div id="animalEmoji"></div>
+  <canvas id="colorCanvas"></canvas>
+  <canvas id="maskCanvas"></canvas>
+  <div id="hint">☝️ Pinte a bandeira!</div>
+</div>
+
+<!-- COMPLETION -->
+<div id="completion">
+  <div id="compEmoji"></div>
+  <div id="compTitle">
+    <div id="compBadge">GOOOL! 🎉</div>
+    <div id="compGroup"></div>
+    <div id="compAnimal"></div>
+    <div id="compLetters"></div>
+    <div id="compSub">Você é um campeão! 🏆</div>
+  </div>
+  <div id="compBtns">
+    <button id="btnReplay" onclick="doReplay()">🔄 Repetir</button>
+    <button id="btnNext"   onclick="doNext()">Próximo ➡️</button>
+  </div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottomBar">
+  <div id="animalStrip"></div>
+  <div id="utils">
+    <button class="uBtn" onclick="resetZoom()" title="Resetar zoom">⌖</button>
+    <button class="uBtn" style="background:rgba(255,205,210,.95);border-color:rgba(239,154,154,.8)" onclick="doReplay()">🗑️</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// COPA DO MUNDO 2026 — 48 Países
+// ═══════════════════════════════════════════════════════════
+const ANIMALS = [
+  // GRUPO A
+  {l:"🇺🇸",n:"Estados Unidos",e:"🇺🇸",c:"#e53935",a:"#1565c0",bg:"#e3f2fd",g:"GRUPO A"},
+  {l:"🇲🇽",n:"México",        e:"🇲🇽",c:"#2e7d32",a:"#c62828",bg:"#e8f5e9",g:"GRUPO A"},
+  {l:"🇨🇦",n:"Canadá",        e:"🇨🇦",c:"#c62828",a:"#ef9a9a",bg:"#ffebee",g:"GRUPO A"},
+  {l:"🇲🇦",n:"Marrocos",      e:"🇲🇦",c:"#c62828",a:"#a5d6a7",bg:"#fce4ec",g:"GRUPO A"},
+  // GRUPO B
+  {l:"🇦🇷",n:"Argentina",     e:"🇦🇷",c:"#1565c0",a:"#90caf9",bg:"#e3f2fd",g:"GRUPO B"},
+  {l:"🇨🇱",n:"Chile",         e:"🇨🇱",c:"#c62828",a:"#1565c0",bg:"#ffebee",g:"GRUPO B"},
+  {l:"🇵🇪",n:"Peru",          e:"🇵🇪",c:"#c62828",a:"#ef9a9a",bg:"#ffebee",g:"GRUPO B"},
+  {l:"🇳🇿",n:"Nova Zelândia", e:"🇳🇿",c:"#1a237e",a:"#e53935",bg:"#e8eaf6",g:"GRUPO B"},
+  // GRUPO C
+  {l:"🇧🇷",n:"Brasil",        e:"🇧🇷",c:"#2e7d32",a:"#fdd835",bg:"#e8f5e9",g:"GRUPO C"},
+  {l:"🇺🇾",n:"Uruguai",       e:"🇺🇾",c:"#1565c0",a:"#90caf9",bg:"#e3f2fd",g:"GRUPO C"},
+  {l:"🇪🇨",n:"Equador",       e:"🇪🇨",c:"#fdd835",a:"#1565c0",bg:"#fffde7",g:"GRUPO C"},
+  {l:"🇨🇲",n:"Camarões",      e:"🇨🇲",c:"#2e7d32",a:"#e53935",bg:"#e8f5e9",g:"GRUPO C"},
+  // GRUPO D
+  {l:"🇩🇪",n:"Alemanha",      e:"🇩🇪",c:"#c62828",a:"#fdd835",bg:"#ffebee",g:"GRUPO D"},
+  {l:"🇯🇵",n:"Japão",         e:"🇯🇵",c:"#c62828",a:"#ef9a9a",bg:"#ffebee",g:"GRUPO D"},
+  {l:"🇵🇾",n:"Paraguai",      e:"🇵🇾",c:"#c62828",a:"#1565c0",bg:"#ffebee",g:"GRUPO D"},
+  {l:"🇿🇦",n:"África do Sul", e:"🇿🇦",c:"#2e7d32",a:"#fdd835",bg:"#e8f5e9",g:"GRUPO D"},
+  // GRUPO E
+  {l:"🇫🇷",n:"França",        e:"🇫🇷",c:"#1565c0",a:"#e53935",bg:"#e3f2fd",g:"GRUPO E"},
+  {l:"🇧🇪",n:"Bélgica",       e:"🇧🇪",c:"#e53935",a:"#fdd835",bg:"#ffebee",g:"GRUPO E"},
+  {l:"🇦🇱",n:"Albânia",       e:"🇦🇱",c:"#c62828",a:"#ef9a9a",bg:"#ffebee",g:"GRUPO E"},
+  {l:"🇭🇷",n:"Croácia",       e:"🇭🇷",c:"#e53935",a:"#1565c0",bg:"#ffebee",g:"GRUPO E"},
+  // GRUPO F
+  {l:"🇵🇹",n:"Portugal",      e:"🇵🇹",c:"#2e7d32",a:"#c62828",bg:"#e8f5e9",g:"GRUPO F"},
+  {l:"🇪🇸",n:"Espanha",       e:"🇪🇸",c:"#c62828",a:"#fdd835",bg:"#ffebee",g:"GRUPO F"},
+  {l:"🇷🇸",n:"Sérvia",        e:"🇷🇸",c:"#c62828",a:"#1565c0",bg:"#ffebee",g:"GRUPO F"},
+  {l:"🇨🇩",n:"DR Congo",      e:"🇨🇩",c:"#1565c0",a:"#fdd835",bg:"#e3f2fd",g:"GRUPO F"},
+  // GRUPO G
+  {l:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",n:"Inglaterra",   e:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",c:"#c62828",a:"#e3f2fd",bg:"#ffebee",g:"GRUPO G"},
+  {l:"🇳🇱",n:"Holanda",       e:"🇳🇱",c:"#e64a19",a:"#1565c0",bg:"#fbe9e7",g:"GRUPO G"},
+  {l:"🇸🇳",n:"Senegal",       e:"🇸🇳",c:"#2e7d32",a:"#fdd835",bg:"#e8f5e9",g:"GRUPO G"},
+  {l:"🇦🇹",n:"Áustria",       e:"🇦🇹",c:"#c62828",a:"#ef9a9a",bg:"#ffebee",g:"GRUPO G"},
+  // GRUPO H
+  {l:"🇨🇴",n:"Colômbia",      e:"🇨🇴",c:"#fdd835",a:"#1565c0",bg:"#fffde7",g:"GRUPO H"},
+  {l:"🇩🇰",n:"Dinamarca",     e:"🇩🇰",c:"#c62828",a:"#ef9a9a",bg:"#ffebee",g:"GRUPO H"},
+  {l:"🇸🇰",n:"Eslováquia",    e:"🇸🇰",c:"#1565c0",a:"#e53935",bg:"#e3f2fd",g:"GRUPO H"},
+  {l:"🇨🇮",n:"Costa do Marfim",e:"🇨🇮",c:"#e64a19",a:"#2e7d32",bg:"#fbe9e7",g:"GRUPO H"},
+  // GRUPO I
+  {l:"🇮🇹",n:"Itália",        e:"🇮🇹",c:"#2e7d32",a:"#e53935",bg:"#e8f5e9",g:"GRUPO I"},
+  {l:"🇻🇪",n:"Venezuela",     e:"🇻🇪",c:"#c62828",a:"#fdd835",bg:"#ffebee",g:"GRUPO I"},
+  {l:"🇹🇳",n:"Tunísia",       e:"🇹🇳",c:"#c62828",a:"#ef9a9a",bg:"#ffebee",g:"GRUPO I"},
+  {l:"🇦🇺",n:"Austrália",     e:"🇦🇺",c:"#1a237e",a:"#fdd835",bg:"#e8eaf6",g:"GRUPO I"},
+  // GRUPO J
+  {l:"🇰🇷",n:"Coreia do Sul", e:"🇰🇷",c:"#c62828",a:"#1565c0",bg:"#ffebee",g:"GRUPO J"},
+  {l:"🇬🇭",n:"Gana",          e:"🇬🇭",c:"#2e7d32",a:"#fdd835",bg:"#e8f5e9",g:"GRUPO J"},
+  {l:"🇨🇷",n:"Costa Rica",    e:"🇨🇷",c:"#1565c0",a:"#c62828",bg:"#e3f2fd",g:"GRUPO J"},
+  {l:"🇭🇺",n:"Hungria",       e:"🇭🇺",c:"#c62828",a:"#2e7d32",bg:"#ffebee",g:"GRUPO J"},
+  // GRUPO K
+  {l:"🇳🇬",n:"Nigéria",       e:"🇳🇬",c:"#2e7d32",a:"#a5d6a7",bg:"#e8f5e9",g:"GRUPO K"},
+  {l:"🇺🇦",n:"Ucrânia",       e:"🇺🇦",c:"#1565c0",a:"#fdd835",bg:"#e3f2fd",g:"GRUPO K"},
+  {l:"🇷🇴",n:"Romênia",       e:"🇷🇴",c:"#1565c0",a:"#fdd835",bg:"#e3f2fd",g:"GRUPO K"},
+  {l:"🇵🇦",n:"Panamá",        e:"🇵🇦",c:"#c62828",a:"#1565c0",bg:"#ffebee",g:"GRUPO K"},
+  // GRUPO L
+  {l:"🇵🇱",n:"Polônia",       e:"🇵🇱",c:"#c62828",a:"#ef9a9a",bg:"#ffebee",g:"GRUPO L"},
+  {l:"🇸🇦",n:"Arábia Saudita",e:"🇸🇦",c:"#2e7d32",a:"#a5d6a7",bg:"#e8f5e9",g:"GRUPO L"},
+  {l:"🇧🇫",n:"Burkina Faso",  e:"🇧🇫",c:"#c62828",a:"#2e7d32",bg:"#ffebee",g:"GRUPO L"},
+  {l:"🇸🇻",n:"El Salvador",   e:"🇸🇻",c:"#1565c0",a:"#90caf9",bg:"#e3f2fd",g:"GRUPO L"},
+];
+
+const CS=800, BR=52;
+let idx=0,painting=false,lastX=null,lastY=null;
+let zoom=1,panX=0,panY=0,pinchDist0=null,pinchZoom0=1;
+let paintedPct=0,prevPct=0;
+let completed=new Set();
+let flyId=0,pctTimer=null;
+
+const wrap     =document.getElementById('wrap');
+const colorC   =document.getElementById('colorCanvas');
+const maskC    =document.getElementById('maskCanvas');
+const colorCtx =colorC.getContext('2d');
+const maskCtx  =maskC.getContext('2d');
+const emojiDiv =document.getElementById('animalEmoji');
+const hintDiv  =document.getElementById('hint');
+const compDiv  =document.getElementById('completion');
+
+colorC.width=maskC.width=CS;
+colorC.height=maskC.height=CS;
+
+// ── SPEECH ──────────────────────────────────────────────────
+let voicesList=[];
+function refreshVoices(){ voicesList=window.speechSynthesis?window.speechSynthesis.getVoices():[]; }
+if(window.speechSynthesis){ window.speechSynthesis.onvoiceschanged=refreshVoices; refreshVoices(); }
+function pickVoice(){
+  const ptBR=voicesList.filter(v=>v.lang==='pt-BR');
+  const ptAny=voicesList.filter(v=>v.lang.startsWith('pt'));
+  const male=/daniel|eddy|reed|junior|masculin|male|homem|marco|paulo/i;
+  return ptBR.find(v=>male.test(v.name))||ptBR[0]||ptAny[0]||null;
+}
+function speak(text,rate=0.9,pitch=1.0){
+  if(!window.speechSynthesis)return;
+  window.speechSynthesis.cancel();
+  setTimeout(()=>{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='pt-BR';u.rate=rate;u.pitch=pitch;u.volume=1;
+    const v=pickVoice();if(v)u.voice=v;
+    window.speechSynthesis.speak(u);
+  },60);
+}
+function playSound(){ const a=ANIMALS[idx]; speak(`${a.n}. ${a.g}`); }
+
+// ── LAYOUT ──────────────────────────────────────────────────
+function layout(){
+  const W=window.innerWidth,H=window.innerHeight;
+  const side=Math.min(W,H)*0.84;
+  const ox=(W-side)/2, oy=(H-side)/2;
+  for(const el of [emojiDiv,colorC,maskC]){
+    el.style.left=ox+'px'; el.style.top=oy+'px';
+    el.style.width=side+'px'; el.style.height=side+'px';
+    el.style.position='absolute';
+  }
+  emojiDiv.style.fontSize=(side*0.82)+'px';
+}
+
+// ── COORD ────────────────────────────────────────────────────
+function toCanvas(sx,sy){
+  const r=colorC.getBoundingClientRect();
+  return [(sx-r.left)/r.width*CS,(sy-r.top)/r.height*CS];
+}
+
+// ── PAINT ────────────────────────────────────────────────────
+function paintAt(x,y){
+  const col=ANIMALS[idx].c;
+  colorCtx.beginPath();colorCtx.arc(x,y,BR,0,Math.PI*2);
+  colorCtx.fillStyle=col;colorCtx.fill();
+  maskCtx.globalCompositeOperation='destination-out';
+  const g=maskCtx.createRadialGradient(x,y,BR*.55,x,y,BR+7);
+  g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.82,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');
+  maskCtx.beginPath();maskCtx.arc(x,y,BR+7,0,Math.PI*2);
+  maskCtx.fillStyle=g;maskCtx.fill();
+  maskCtx.globalCompositeOperation='source-over';
+}
+function strokeTo(x,y){
+  if(lastX===null){paintAt(x,y);lastX=x;lastY=y;return;}
+  const dx=x-lastX,dy=y-lastY,dist=Math.sqrt(dx*dx+dy*dy);
+  const steps=Math.max(1,Math.ceil(dist/3));
+  for(let i=1;i<=steps;i++)paintAt(lastX+dx*(i/steps),lastY+dy*(i/steps));
+  lastX=x;lastY=y;
+}
+
+// ── PROGRESS ─────────────────────────────────────────────────
+function schedulePct(){
+  if(pctTimer)return;
+  pctTimer=setTimeout(()=>{
+    pctTimer=null;
+    const d=maskCtx.getImageData(0,0,CS,CS).data;
+    let e=0,t=0;
+    for(let y=0;y<CS;y+=4)for(let x=0;x<CS;x+=4){if(d[((y*CS+x)<<2)+3]<30)e++;t++;}
+    paintedPct=Math.min(100,Math.round(e/t*100));
+    onPctUpdate();
+  },80);
+}
+function onPctUpdate(){
+  const a=ANIMALS[idx];
+  hintDiv.style.display=paintedPct>0?'none':'block';
+  document.getElementById('progressFill').style.width=paintedPct+'%';
+  document.getElementById('progressPct').textContent=paintedPct+'%';
+  const nameLen=a.n.length;
+  const nowShow=paintedPct>=100?nameLen:Math.min(nameLen,Math.floor(paintedPct/100*nameLen)+(paintedPct>0?1:0));
+  const prevShow=prevPct>=100?nameLen:Math.min(nameLen,Math.floor(prevPct/100*nameLen)+(prevPct>0?1:0));
+  if(nowShow>prevShow){
+    for(let i=prevShow;i<nowShow;i++) setTimeout(()=>spawnLetter(a.n[i],i),(i-prevShow)*360);
+  }
+  prevPct=paintedPct;
+  if(paintedPct>=80&&!completed.has(idx)){completed.add(idx);setTimeout(showCompletion,650);}
+  buildStrip();
+}
+
+// ── FLYING LETTER ────────────────────────────────────────────
+function spawnLetter(char,charIdx){
+  const a=ANIMALS[idx];const id=flyId++;
+  const x=18+Math.random()*64,y=28+Math.random()*44;
+  const el=document.createElement('div');
+  el.className='flyLetter';el.id='fl'+id;
+  el.textContent=char.toUpperCase();
+  el.style.cssText=[
+    `left:${x}%;top:${y}%;`,
+    `font-size:min(26vw,26vh);`,
+    `color:${a.c};`,
+    `text-shadow:0 0 0 transparent,6px 8px 0 rgba(0,0,0,.15);`,
+    `-webkit-text-stroke:4px ${a.a};`,
+    `transform:translate(-50%,-50%);`,
+    `animation:letterRise .9s cubic-bezier(.4,2,.6,1) both;`,
+  ].join('');
+  wrap.appendChild(el);
+  speak(char,0.9,1.0);
+  setTimeout(()=>{
+    lockLetter(charIdx,char,a);
+    el.style.animation='letterFly .72s ease-in both';
+    setTimeout(()=>el.parentNode&&el.parentNode.removeChild(el),720);
+  },950);
+}
+function lockLetter(i,char,a){
+  const boxes=document.querySelectorAll('.nameBox');
+  const b=boxes[i];if(!b)return;
+  b.classList.add('shown');
+  b.style.background=`linear-gradient(135deg,${a.c},${a.a})`;
+  b.style.borderColor=a.c;
+  b.style.boxShadow=`0 4px 0 rgba(0,0,0,.18)`;
+  const sp=b.querySelector('.nameChar');
+  sp.textContent=char.toUpperCase();sp.style.color='#fff';
+  b.style.animation='letterSlot .55s cubic-bezier(.4,2,.6,1) both';
+}
+
+// ── CONFETTI ─────────────────────────────────────────────────
+function launchConfetti(){
+  const ems=["⚽","🏆","⭐","✨","🎉","🎊","🌟","🥇","🎈","👑","🔥","💫","🏅","🌈","💛","💚","💙","❤️","🎀","🎆"];
+  for(let i=0;i<70;i++){
+    const d=document.createElement('div');
+    d.style.cssText=`position:fixed;left:${Math.random()*100}%;top:-10px;z-index:9999;pointer-events:none;`+
+      `font-size:${14+Math.random()*26}px;animation:cffall ${1.6+Math.random()*.9}s ease-out ${i*.03}s both`;
+    d.textContent=ems[i%ems.length];
+    document.body.appendChild(d);
+    setTimeout(()=>d.parentNode&&d.parentNode.removeChild(d),3000);
+  }
+}
+
+// ── COMPLETION ───────────────────────────────────────────────
+function showCompletion(){
+  const a=ANIMALS[idx];
+  document.getElementById('compEmoji').textContent=a.e;
+  document.getElementById('compEmoji').style.fontSize='min(30vw,30vh)';
+  document.getElementById('compAnimal').textContent=a.n+'!';
+  document.getElementById('compAnimal').style.color=a.c;
+  document.getElementById('compGroup').textContent='⚽ '+a.g;
+  const cl=document.getElementById('compLetters');cl.innerHTML='';
+  a.n.split('').forEach((ch,i)=>{
+    const b=document.createElement('div');b.className='compBox';
+    b.style.cssText=`background:linear-gradient(135deg,${a.c},${a.a});border-color:${a.c};`+
+      `animation:letterSlot .5s cubic-bezier(.4,2,.6,1) ${i*.07}s both;box-shadow:0 5px 0 rgba(0,0,0,.18)`;
+    const s=document.createElement('span');s.className='compChar';
+    s.textContent=ch.toUpperCase();b.appendChild(s);cl.appendChild(b);
+  });
+  document.getElementById('btnNext').style.background=`linear-gradient(135deg,${a.c},${a.a})`;
+  compDiv.classList.add('show');
+  speak(`Parabéns! ${a.n}! Você é campeão!`);
+  launchConfetti();
+}
+
+// ── RESET / NAV ──────────────────────────────────────────────
+function doReplay(){
+  colorCtx.clearRect(0,0,CS,CS);
+  maskCtx.clearRect(0,0,CS,CS);
+  maskCtx.fillStyle='rgba(240,248,255,0.96)';
+  maskCtx.fillRect(0,0,CS,CS);
+  paintedPct=0;prevPct=0;
+  hintDiv.style.display='block';
+  document.getElementById('progressFill').style.width='0%';
+  document.getElementById('progressPct').textContent='0%';
+  compDiv.classList.remove('show');
+  buildNameBoxes();buildStrip();
+}
+function doNext(){idx=(idx+1)%ANIMALS.length;compDiv.classList.remove('show');loadAnimal();}
+function resetZoom(){zoom=1;panX=0;panY=0;applyTransform();}
+function applyTransform(){
+  const t=`translate(${panX}px,${panY}px) scale(${zoom})`;
+  emojiDiv.style.transform=t;emojiDiv.style.transformOrigin='50% 50%';
+  colorC.style.transform=t;colorC.style.transformOrigin='50% 50%';
+  maskC.style.transform=t;maskC.style.transformOrigin='50% 50%';
+}
+
+// ── LOAD ─────────────────────────────────────────────────────
+function loadAnimal(){
+  const a=ANIMALS[idx];
+  document.body.style.background=a.bg;
+  document.getElementById('bgLayer').style.background=
+    `linear-gradient(180deg,${a.a}70 0%,${a.bg} 50%,#c8e6c9 100%)`;
+  document.getElementById('letterBig').textContent=a.e;
+  document.getElementById('letterSub').textContent=a.n.slice(0,7).toUpperCase();
+  document.getElementById('letterBadge').style.background=`linear-gradient(135deg,${a.c},${a.a})`;
+  document.getElementById('letterBadge').style.boxShadow=`0 6px 0 rgba(0,0,0,.2), 0 8px 20px ${a.c}50`;
+  document.getElementById('letterBadge').style.animation='badgePop .45s cubic-bezier(.4,2,.6,1) both';
+  document.getElementById('progressFill').style.background=`linear-gradient(90deg,${a.c},${a.a})`;
+  document.getElementById('progressPct').style.color=a.c;
+  document.getElementById('groupLabel').textContent='⚽ '+a.g;
+  document.getElementById('groupLabel').style.color=a.c;
+  document.getElementById('groupLabel').style.borderColor=a.c+'60';
+  emojiDiv.textContent=a.e;
+  hintDiv.textContent=`☝️ Pinte a bandeira de ${a.n}!`;
+  speak(`${a.n}. ${a.g}.`);
+  doReplay();
+}
+
+// ── NAME BOXES ───────────────────────────────────────────────
+function buildNameBoxes(){
+  const nb=document.getElementById('nameBoxes');nb.innerHTML='';
+  ANIMALS[idx].n.split('').forEach(()=>{
+    const d=document.createElement('div');d.className='nameBox';
+    const s=document.createElement('span');s.className='nameChar';s.textContent='·';
+    d.appendChild(s);nb.appendChild(d);
+  });
+}
+
+// ── STRIP ────────────────────────────────────────────────────
+function buildStrip(){
+  const strip=document.getElementById('animalStrip');strip.innerHTML='';
+  ANIMALS.forEach((a,i)=>{
+    const done=completed.has(i),active=i===idx;
+    const btn=document.createElement('button');
+    btn.className='aBtn'+(active?' active':done?' done':'');
+    if(active){
+      btn.style.borderColor=a.c;
+      btn.style.background=`linear-gradient(135deg,${a.a}80,#fff)`;
+      btn.style.boxShadow=`0 10px 0 ${a.c}99`;
+      btn.style.color=a.c;
+    }
+    btn.onclick=()=>{idx=i;loadAnimal();};
+    const em=document.createElement('span');em.className='aBtn-em';em.textContent=a.e;
+    const lt=document.createElement('span');lt.className='aBtn-lt';
+    lt.textContent=a.n.split(' ')[0].slice(0,7);
+    if(active)lt.style.color=a.c;
+    btn.appendChild(em);btn.appendChild(lt);
+    if(done){const ck=document.createElement('span');ck.className='aBtn-ck';ck.textContent='✅';btn.appendChild(ck);}
+    strip.appendChild(btn);
+  });
+  setTimeout(()=>{
+    const active=strip.querySelector('.aBtn.active');
+    if(active)active.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+  },100);
+}
+
+// ── EVENTS ───────────────────────────────────────────────────
+wrap.addEventListener('mousedown',e=>{
+  if(e.button!==0)return;painting=true;lastX=null;lastY=null;
+  const[x,y]=toCanvas(e.clientX,e.clientY);strokeTo(x,y);schedulePct();
+},{passive:false});
+wrap.addEventListener('mousemove',e=>{
+  if(!painting)return;const[x,y]=toCanvas(e.clientX,e.clientY);strokeTo(x,y);schedulePct();
+},{passive:false});
+wrap.addEventListener('mouseup',()=>{painting=false;lastX=null;lastY=null;});
+wrap.addEventListener('mouseleave',()=>{painting=false;lastX=null;lastY=null;});
+wrap.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(e.touches.length===2){
+    pinchDist0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    pinchZoom0=zoom;painting=false;lastX=null;lastY=null;
+  }else{
+    painting=true;lastX=null;lastY=null;
+    const t=e.touches[0];const[x,y]=toCanvas(t.clientX,t.clientY);strokeTo(x,y);schedulePct();
+  }
+},{passive:false});
+wrap.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===2&&pinchDist0){
+    const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    zoom=Math.max(0.7,Math.min(4.5,pinchZoom0*(d/pinchDist0)));applyTransform();
+  }else if(e.touches.length===1&&painting){
+    const t=e.touches[0];const[x,y]=toCanvas(t.clientX,t.clientY);strokeTo(x,y);schedulePct();
+  }
+},{passive:false});
+wrap.addEventListener('touchend',e=>{
+  if(e.touches.length<2)pinchDist0=null;
+  if(e.touches.length===0){painting=false;lastX=null;lastY=null;}
+},{passive:false});
+wrap.addEventListener('wheel',e=>{
+  e.preventDefault();
+  zoom=Math.max(0.7,Math.min(4.5,zoom*(1-e.deltaY*0.0012)));applyTransform();
+},{passive:false});
+
+// ── INIT ─────────────────────────────────────────────────────
+window.addEventListener('resize',layout);
+layout();
+loadAnimal();
+</script>
+</body>
+</html>
